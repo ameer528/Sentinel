@@ -5,8 +5,10 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        navy: { 950: "#050a18", 900: "#0a1128", 800: "#0f1a38", 700: "#16254d" },
-        accent: { cyan: "#22d3ee", teal: "#2dd4bf" },
+        ink: { 950: "#07060c", 900: "#0c0a14", 800: "#12101c", 700: "#1a1728" },
+        violet: { soft: "#b9a4fb", main: "#8b6cf0", deep: "#5b3fc4" },
+        up: "#34d399",
+        down: "#f87171",
       },
     },
   },
