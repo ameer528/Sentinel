@@ -4,6 +4,8 @@ const modules = [
   { name: "Dashboard", href: "/" },
   { name: "Customers", href: "/customers" },
   { name: "Invoices", href: "/invoices" },
+  { name: "Payments", href: "/payments" },
+  { name: "Expenses", href: "/expenses" },
 ];
 
 export default function Shell({
@@ -57,7 +59,7 @@ export default function Shell({
         {children}
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 flex justify-around border-t border-white/5 bg-ink-900 py-3 text-xs md:hidden print:hidden">
+      <nav className="fixed bottom-0 inset-x-0 flex justify-around border-t border-white/5 bg-ink-900 py-3 text-[11px] md:hidden print:hidden">
         {modules.map((m) => (
           <Link key={m.name} href={m.href} className={m.name === active ? "text-violet-soft" : "text-white/40"}>
             {m.name}
@@ -66,4 +68,4 @@ export default function Shell({
       </nav>
     </div>
   );
-        }
+}
