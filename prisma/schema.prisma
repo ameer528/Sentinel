@@ -1,0 +1,374 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// All money is an Int in minor units (cents). Never floats.
+// Every business record has orgId (data isolation) and isDemo (demo label).
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  memberships        Membership[]
+  approvalsRequested ApprovalRequest[] @relation("Requester")
+  decisions          ApprovalDecision[]
+  conversations      AiConversation[]
+  auditLogs          AuditLog[]
+  notifications      Notification[]
+}
+
+model Organisation {
+  id        String   @id @default(cuid())
+  name      String
+  type      String // small_business | agency | retail | restaurant | web3_startup | dao | other
+  timezone  String   @default("UTC")
+  currency  String   @default("USD")
+  isDemo    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  memberships   Membership[]
+  settings      OrgSetting[]
+  customers     Customer[]
+  requests      CustomerRequest[]
+  products      Product[]
+  invoices      Invoice[]
+  payments      Payment[]
+  expenses      Expense[]
+  wallets       Wallet[]
+  categories    TransactionCategory[]
+  transactions  Transaction[]
+  riskAlerts    RiskAlert[]
+  approvals     ApprovalRequest[]
+  conversations AiConversation[]
+  aiActions     AiAction[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+}
+
+model Membership {
+  id        String   @id @default(cuid())
+  userId    String
+  orgId     String
+  role      String   @default("member") // owner | admin | member | viewer
+  createdAt DateTime @default(now())
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org  Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+  @@index([orgId])
+}
+
+model OrgSetting {
+  id    String @id @default(cuid())
+  orgId String
+  key   String
+  value String
+
+  org Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, key])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  orgId     String
+  name      String
+  email     String?
+  phone     String?
+  notes     String?
+  isDemo    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  org      Organisation      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  invoices Invoice[]
+  requests CustomerRequest[]
+
+  @@index([orgId])
+}
+
+model CustomerRequest {
+  id          String   @id @default(cuid())
+  orgId       String
+  customerId  String
+  category    String
+  description String
+  status      String   @default("open") // open | in_progress | done
+  isDemo      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  org      Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  customer Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  orgId       String
+  kind        String   @default("product") // product | service
+  name        String
+  description String?
+  priceMinor  Int
+  isDemo      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  org Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+model Invoice {
+  id         String   @id @default(cuid())
+  orgId      String
+  customerId String
+  number     String
+  issueDate  DateTime
+  dueDate    DateTime
+  notes      String?
+  isDemo     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  org      Organisation  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  customer Customer      @relation(fields: [customerId], references: [id])
+  items    InvoiceItem[]
+  payments Payment[]
+
+  // Status (unpaid / partial / paid / overdue) is calculated from payments, not stored.
+  @@unique([orgId, number])
+  @@index([orgId])
+}
+
+model InvoiceItem {
+  id             String @id @default(cuid())
+  invoiceId      String
+  description    String
+  quantity       Int
+  unitPriceMinor Int
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  orgId       String
+  invoiceId   String?
+  amountMinor Int
+  method      String   @default("manual")
+  reference   String?
+  verified    Boolean  @default(false)
+  receivedAt  DateTime
+  isDemo      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  org     Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  invoice Invoice?     @relation(fields: [invoiceId], references: [id])
+
+  @@index([orgId])
+  @@index([invoiceId])
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  orgId       String
+  category    String
+  description String
+  amountMinor Int
+  incurredAt  DateTime
+  isDemo      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  org Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  orgId     String
+  address   String
+  name      String
+  label     String   @default("Other") // Operations, Payroll, Marketing, Development, Reserves, Community, Other, or custom
+  network   String   @default("devnet") // devnet | mainnet-beta
+  isDemo    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  org          Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  riskAlerts   RiskAlert[]
+
+  @@unique([orgId, address])
+  @@index([orgId])
+}
+
+model TransactionCategory {
+  id    String @id @default(cuid())
+  orgId String
+  name  String
+
+  org          Organisation  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@unique([orgId, name])
+}
+
+model Transaction {
+  id         String   @id @default(cuid())
+  orgId      String
+  walletId   String
+  signature  String
+  direction  String // incoming | outgoing | unknown
+  type       String // incoming_transfer | outgoing_transfer | token_transfer | token_account_op | swap | other | unknown
+  tokenMint  String? // null means SOL
+  symbol     String?
+  amountRaw  String // smallest on-chain unit, kept as text to avoid precision loss
+  decimals   Int      @default(9)
+  blockTime  DateTime
+  categoryId String?
+  source     String   @default("stored") // live | stored | demo
+  isDemo     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  org        Organisation         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  wallet     Wallet               @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  category   TransactionCategory? @relation(fields: [categoryId], references: [id])
+  riskAlerts RiskAlert[]
+
+  @@unique([walletId, signature])
+  @@index([orgId])
+  @@index([blockTime])
+}
+
+model RiskAlert {
+  id            String   @id @default(cuid())
+  orgId         String
+  walletId      String?
+  transactionId String?
+  severity      String   @default("medium") // low | medium | high
+  title         String
+  whatHappened  String
+  evidence      String
+  whyItMatters  String
+  toVerify      String
+  status        String   @default("open") // open | reviewed | dismissed
+  isDemo        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  org         Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  wallet      Wallet?      @relation(fields: [walletId], references: [id])
+  transaction Transaction? @relation(fields: [transactionId], references: [id])
+
+  @@index([orgId])
+}
+
+model ApprovalRequest {
+  id            String   @id @default(cuid())
+  orgId         String
+  requestedById String
+  kind          String // payment | solana_transfer | message
+  title         String
+  amountMinor   Int?
+  currency      String   @default("USD")
+  status        String   @default("draft") // draft | pending_approval | approved | rejected | executed | failed | simulated
+  simulated     Boolean  @default(true)
+  payload       String // JSON text describing the proposed action
+  isDemo        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  org         Organisation       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  requestedBy User               @relation("Requester", fields: [requestedById], references: [id])
+  decisions   ApprovalDecision[]
+
+  @@index([orgId])
+}
+
+model ApprovalDecision {
+  id          String   @id @default(cuid())
+  requestId   String
+  decidedById String
+  decision    String // approved | rejected
+  note        String?
+  createdAt   DateTime @default(now())
+
+  request   ApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  decidedBy User            @relation(fields: [decidedById], references: [id])
+
+  @@index([requestId])
+}
+
+model AiConversation {
+  id        String   @id @default(cuid())
+  orgId     String
+  userId    String
+  title     String
+  messages  String   @default("[]") // JSON text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  org     Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id])
+  actions AiAction[]
+
+  @@index([orgId])
+}
+
+model AiAction {
+  id             String   @id @default(cuid())
+  orgId          String
+  conversationId String?
+  tool           String
+  input          String // JSON text
+  output         String // JSON text
+  status         String   @default("ok") // ok | error | needs_approval
+  createdAt      DateTime @default(now())
+
+  org          Organisation    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  conversation AiConversation? @relation(fields: [conversationId], references: [id])
+
+  @@index([orgId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  orgId     String
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  org  Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User?        @relation(fields: [userId], references: [id])
+
+  @@index([orgId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  orgId     String
+  userId    String?
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  org  Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User?        @relation(fields: [userId], references: [id])
+
+  @@index([orgId])
+}
