@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",    "test": "node --test --experimental-strip-types lib/money.test.ts lib/reports.test.ts",
+    "build": "prisma generate && prisma db push && tsx prisma/seed.ts && next build",
+    "start": "next start",
+    "test": "node --test --experimental-strip-types lib/money.test.ts lib/reports.test.ts",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed"
   },
