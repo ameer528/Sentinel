@@ -2,6 +2,9 @@ import Shell from "../components/Shell";
 import { formatAmount } from "@/lib/money";
 import { lamportsToSol, valueInCents } from "@/lib/decimal";
 import { fetchTokenPrices, type TokenPrice } from "@/lib/coingecko";
+import { classifyTransaction, TYPE_LABELS, type ClassifiedTx } from "@/lib/classify";
+import { detectRisks, RULE_SUMMARY, type RiskAlert } from "@/lib/risk";
+import { fetchParsedTransactions } from "@/lib/solana-tx";
 import {
   explorerAddress,
   explorerTx,
@@ -23,19 +26,27 @@ const usd = (cents: bigint) => `USD ${formatAmount(Number(cents))}`;
 const when = (sec: number | null) =>
   sec === null ? "unknown time" : new Date(sec * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
+const severityStyle: Record<RiskAlert["severity"], string> = {
+  high: "border-down/50 bg-down/10 text-down",
+  medium: "border-violet-main/50 bg-violet-main/10 text-violet-soft",
+  low: "border-white/20 bg-white/5 text-white/70",
+};
+
 export default async function WalletsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ address?: string; network?: string }>;
+  searchParams: Promise<{ address?: string; network?: string; analyze?: string }>;
 }) {
   const sp = await searchParams;
   const address = (sp.address ?? "").trim().slice(0, 100);
   const network: Network = sp.network === "devnet" ? "devnet" : "mainnet-beta";
+  const analyze = sp.analyze === "1";
 
   let error: string | null = null;
   let priceNote: string | null = null;
   let wallet: Awaited<ReturnType<typeof loadWallet>> | null = null;
   let prices: Record<string, TokenPrice> = {};
+  let analysis: { txs: ClassifiedTx[]; alerts: RiskAlert[]; note: string | null } | null = null;
 
   if (address) {
     if (!isValidSolanaAddress(address)) {
@@ -53,6 +64,14 @@ export default async function WalletsPage({
         priceNote = r.error;
       } else if (wallet) {
         priceNote = "Prices are not shown on Devnet: Devnet tokens have no real market value.";
+      }
+      if (wallet && analyze) {
+        const fetched = await fetchParsedTransactions(network, wallet.signatures.map((s) => s.signature));
+        const txs = wallet.signatures.map((s, i) => {
+          const c = classifyTransaction(s.signature, fetched.results[i], address);
+          return { ...c, blockTime: c.blockTime ?? s.blockTime };
+        });
+        analysis = { txs, alerts: detectRisks(txs, address), note: fetched.error };
       }
     }
   }
@@ -74,6 +93,7 @@ export default async function WalletsPage({
 
   const pricedCount = rows.filter((r) => r.cents !== null).length + (solCents !== null ? 1 : 0);
   const totalCents = rows.reduce((sum, r) => sum + (r.cents ?? 0n), solCents ?? 0n);
+  const analyzeHref = `/wallets?address=${encodeURIComponent(address)}&network=${network}&analyze=1`;
 
   return (
     <Shell active="Wallets">
@@ -133,6 +153,62 @@ export default async function WalletsPage({
             <div className="rounded-xl border border-white/10 bg-ink-800 px-4 py-2 text-xs text-white/60">{priceNote}</div>
           )}
 
+          {/* Risk alerts */}
+          {analysis ? (
+            <section className="space-y-3">
+              <h3 className="text-sm font-semibold">Unusual activity</h3>
+              {analysis.note && (
+                <div className="rounded-xl border border-white/10 bg-ink-800 px-4 py-2 text-xs text-white/60">{analysis.note}</div>
+              )}
+              {analysis.alerts.length === 0 && (
+                <div className="rounded-2xl border border-white/5 bg-ink-900 p-4 text-sm text-white/60">
+                  No unusual activity found in the last {analysis.txs.length} transactions by the rules below. This does not
+                  prove the wallet is safe, only that none of these patterns appeared.
+                </div>
+              )}
+              {analysis.alerts.map((a, i) => (
+                <div key={i} className="space-y-2 rounded-2xl border border-white/5 bg-ink-900 p-4 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-sm font-medium">{a.title}</div>
+                    <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase ${severityStyle[a.severity]}`}>
+                      {a.severity}
+                    </span>
+                  </div>
+                  <div><span className="text-white/40">What happened: </span>{a.whatHappened}</div>
+                  <div><span className="text-white/40">When: </span>{a.when}</div>
+                  <div><span className="text-white/40">Wallet: </span>{shortAddress(a.wallet)}</div>
+                  <div>
+                    <div className="text-white/40">Evidence</div>
+                    <ul className="list-disc space-y-1 pl-4">{a.evidence.map((e, k) => <li key={k}>{e}</li>)}</ul>
+                  </div>
+                  <div><span className="text-white/40">Why it deserves attention: </span>{a.whyItMatters}</div>
+                  <div>
+                    <div className="text-white/40">What to verify</div>
+                    <ul className="list-disc space-y-1 pl-4">{a.toVerify.map((v, k) => <li key={k}>{v}</li>)}</ul>
+                  </div>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {a.signatures.slice(0, 3).map((s) => (
+                      <a key={s} href={explorerTx(s, network)} target="_blank" rel="noreferrer" className="text-violet-soft underline">
+                        {shortAddress(s)}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <details className="text-[11px] text-white/40">
+                <summary>The rules SENTINEL checks</summary>
+                <ul className="mt-2 list-disc space-y-1 pl-4">{RULE_SUMMARY.map((r) => <li key={r}>{r}</li>)}</ul>
+              </details>
+            </section>
+          ) : (
+            <a
+              href={analyzeHref}
+              className="block rounded-full bg-gradient-to-r from-violet-main to-violet-deep px-5 py-3 text-center text-sm font-medium"
+            >
+              Analyze transactions for unusual activity
+            </a>
+          )}
+
           <section className="overflow-hidden rounded-2xl border border-white/5 bg-ink-900">
             <div className="p-4 text-sm font-medium">Token holdings</div>
             <div className="grid grid-cols-3 border-y border-white/5 px-4 py-2 text-[11px] text-white/40">
@@ -162,19 +238,39 @@ export default async function WalletsPage({
 
           <section className="overflow-hidden rounded-2xl border border-white/5 bg-ink-900">
             <div className="p-4 text-sm font-medium">Recent transactions</div>
-            <p className="px-4 pb-2 text-[11px] text-white/40">
-              Raw list from the blockchain. Transaction types and risk checks are added in the next step.
-            </p>
+            {!analysis && (
+              <p className="px-4 pb-2 text-[11px] text-white/40">
+                Raw list from the blockchain. Tap "Analyze transactions" above to classify and explain them.
+              </p>
+            )}
             {wallet.signatures.length === 0 && <p className="p-6 text-sm text-white/40">No transactions found.</p>}
-            {wallet.signatures.map((s) => (
-              <div key={s.signature} className="flex items-center justify-between border-t border-white/5 px-4 py-3 text-xs">
-                <a href={explorerTx(s.signature, network)} target="_blank" rel="noreferrer" className="underline">
-                  {shortAddress(s.signature)}
-                </a>
-                <span className="text-white/50">{when(s.blockTime)}</span>
-                <span className={s.failed ? "text-down" : "text-up"}>{s.failed ? "failed" : "success"}</span>
-              </div>
-            ))}
+            {analysis
+              ? analysis.txs.map((t) => (
+                  <div key={t.signature} className="space-y-1 border-t border-white/5 px-4 py-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px]">{TYPE_LABELS[t.type]}</span>
+                      <span className="text-white/50">{when(t.blockTime)}</span>
+                    </div>
+                    <div>{t.explanation}</div>
+                    {t.evidence.length > 0 && (
+                      <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-white/40">
+                        {t.evidence.map((e, k) => <li key={k}>{e}</li>)}
+                      </ul>
+                    )}
+                    <a href={explorerTx(t.signature, network)} target="_blank" rel="noreferrer" className="text-violet-soft underline">
+                      {shortAddress(t.signature)} on Explorer
+                    </a>
+                  </div>
+                ))
+              : wallet.signatures.map((s) => (
+                  <div key={s.signature} className="flex items-center justify-between border-t border-white/5 px-4 py-3 text-xs">
+                    <a href={explorerTx(s.signature, network)} target="_blank" rel="noreferrer" className="underline">
+                      {shortAddress(s.signature)}
+                    </a>
+                    <span className="text-white/50">{when(s.blockTime)}</span>
+                    <span className={s.failed ? "text-down" : "text-up"}>{s.failed ? "failed" : "success"}</span>
+                  </div>
+                ))}
           </section>
 
           <p className="text-[11px] text-white/40">Prices: Data by Coingecko API. Amounts and transactions: Solana public RPC.</p>
