@@ -3,6 +3,7 @@ import Link from "next/link";
 const modules = [
   { name: "Dashboard", href: "/" },
   { name: "Customers", href: "/customers" },
+  { name: "Invoices", href: "/invoices" },
 ];
 
 export default function Shell({
@@ -17,8 +18,8 @@ export default function Shell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-ink-950 pb-20 md:pb-0 md:flex">
-      <aside className="hidden md:flex md:w-56 flex-col gap-1 border-r border-white/5 bg-ink-900 p-4">
+    <div className="min-h-screen bg-ink-950 pb-20 md:pb-0 md:flex print:pb-0">
+      <aside className="hidden md:flex md:w-56 flex-col gap-1 border-r border-white/5 bg-ink-900 p-4 print:hidden">
         <div className="mb-6 text-lg font-semibold tracking-wide">
           <span className="text-violet-soft">◆</span> SENTINEL
         </div>
@@ -37,8 +38,8 @@ export default function Shell({
         ))}
       </aside>
 
-      <main className="flex-1 p-4 md:p-8 space-y-4">
-        <header className="flex items-center justify-between gap-2">
+      <main className="flex-1 p-4 md:p-8 space-y-4 print:p-0">
+        <header className="flex items-center justify-between gap-2 print:hidden">
           <h1 className="text-xl font-semibold md:hidden">
             <span className="text-violet-soft">◆</span> SENTINEL
           </h1>
@@ -48,7 +49,7 @@ export default function Shell({
         </header>
 
         {isDemo && (
-          <div className="rounded-xl border border-violet-main/40 bg-violet-main/10 px-4 py-2 text-xs text-violet-soft">
+          <div className="rounded-xl border border-violet-main/40 bg-violet-main/10 px-4 py-2 text-xs text-violet-soft print:hidden">
             DEMO DATA: sample records stored in the app. Not real transactions.
           </div>
         )}
@@ -56,7 +57,7 @@ export default function Shell({
         {children}
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 flex justify-around border-t border-white/5 bg-ink-900 py-3 text-xs md:hidden">
+      <nav className="fixed bottom-0 inset-x-0 flex justify-around border-t border-white/5 bg-ink-900 py-3 text-xs md:hidden print:hidden">
         {modules.map((m) => (
           <Link key={m.name} href={m.href} className={m.name === active ? "text-violet-soft" : "text-white/40"}>
             {m.name}
@@ -65,4 +66,4 @@ export default function Shell({
       </nav>
     </div>
   );
-}
+        }
