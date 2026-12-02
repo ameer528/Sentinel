@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "prisma generate && prisma db push && tsx prisma/seed.ts && next build",
     "start": "next start",
-    "test": "node --test --experimental-strip-types lib/money.test.ts lib/reports.test.ts",
+    "test": "node --test --experimental-strip-types \"lib/*.test.ts\"",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed"
   },
