@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { demoLogin, login } from "../auth/actions";
+import { demoLoginWeb3 } from "../auth/demo-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -56,15 +57,22 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </p>
       </form>
 
-      <form action={demoLogin} className="space-y-2 rounded-2xl border border-white/5 bg-ink-900 p-4">
+      <div className="space-y-3 rounded-2xl border border-white/5 bg-ink-900 p-4">
         <div className="text-sm font-medium">Just looking?</div>
         <p className="text-xs text-white/50">
           Open a shared demo workspace with sample data. It is reset on every update, so never enter real information.
         </p>
-        <button type="submit" className="w-full rounded-full border border-white/20 px-5 py-3 text-sm text-white/80">
-          Open demo workspace
-        </button>
-      </form>
+        <form action={demoLogin}>
+          <button type="submit" className="w-full rounded-full border border-white/20 px-5 py-3 text-sm text-white/80">
+            Open business demo (retail store)
+          </button>
+        </form>
+        <form action={demoLoginWeb3}>
+          <button type="submit" className="w-full rounded-full border border-white/20 px-5 py-3 text-sm text-white/80">
+            Open Web3 treasury demo (Solana startup)
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
