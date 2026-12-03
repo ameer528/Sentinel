@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { logout } from "../auth/actions";
 
-const modules = [
+// Each type of organisation only sees the modules that apply to it.
+const BUSINESS_MODULES = [
   { name: "Dashboard", href: "/" },
   { name: "Assistant", href: "/assistant" },
   { name: "Approvals", href: "/approvals" },
@@ -10,6 +12,12 @@ const modules = [
   { name: "Invoices", href: "/invoices" },
   { name: "Payments", href: "/payments" },
   { name: "Expenses", href: "/expenses" },
+];
+
+const WEB3_MODULES = [
+  { name: "Treasury", href: "/treasury" },
+  { name: "Assistant", href: "/assistant" },
+  { name: "Approvals", href: "/approvals" },
   { name: "Wallets", href: "/wallets" },
 ];
 
@@ -25,6 +33,16 @@ export default async function Shell({
   children: React.ReactNode;
 }) {
   const user = await getSessionUser();
+  let isWeb3 = false;
+  if (user) {
+    const membership = await db.membership.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: "asc" },
+      include: { org: { select: { type: true } } },
+    });
+    isWeb3 = membership?.org.type === "web3_startup" || membership?.org.type === "dao";
+  }
+  const modules = isWeb3 ? WEB3_MODULES : BUSINESS_MODULES;
 
   return (
     <div className="min-h-screen bg-ink-950 pb-20 md:pb-0 md:flex print:pb-0">
@@ -84,4 +102,4 @@ export default async function Shell({
       </nav>
     </div>
   );
-}
+        }
