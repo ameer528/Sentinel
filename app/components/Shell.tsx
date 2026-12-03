@@ -5,6 +5,7 @@ import { logout } from "../auth/actions";
 const modules = [
   { name: "Dashboard", href: "/" },
   { name: "Assistant", href: "/assistant" },
+  { name: "Approvals", href: "/approvals" },
   { name: "Customers", href: "/customers" },
   { name: "Invoices", href: "/invoices" },
   { name: "Payments", href: "/payments" },
@@ -83,4 +84,4 @@ export default async function Shell({
       </nav>
     </div>
   );
-        }
+}
