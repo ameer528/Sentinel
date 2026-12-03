@@ -35,4 +35,4 @@ export async function loadDashboard() {
     expensesMinor: sumAmounts(expenses.map((e) => e.amountMinor)),
     ...summary,
   };
-    }
+}
