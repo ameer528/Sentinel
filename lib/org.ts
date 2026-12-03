@@ -1,7 +1,16 @@
+import { redirect } from "next/navigation";
 import { db } from "./db";
+import { requireUser } from "./auth";
 
-// No login yet, so the "current" workspace is the first one in the database.
-// Real sign-in and per-user workspaces come in a later batch.
+// The current organisation is the one the signed-in user belongs to.
+// Every page and action calls this, so data can only be reached through a valid sign-in.
 export async function getCurrentOrg() {
-  return db.organisation.findFirst({ orderBy: { createdAt: "asc" } });
+  const user = await requireUser();
+  const membership = await db.membership.findFirst({
+    where: { userId: user.id },
+    orderBy: { createdAt: "asc" },
+    include: { org: true },
+  });
+  if (!membership) redirect("/login?error=" + encodeURIComponent("This account has no workspace."));
+  return membership.org;
 }
