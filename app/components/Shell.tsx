@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getSessionUser } from "@/lib/auth";
+import { logout } from "../auth/actions";
 
 const modules = [
   { name: "Dashboard", href: "/" },
@@ -10,7 +12,7 @@ const modules = [
   { name: "Wallets", href: "/wallets" },
 ];
 
-export default function Shell({
+export default async function Shell({
   active,
   orgName,
   isDemo,
@@ -21,6 +23,8 @@ export default function Shell({
   isDemo?: boolean;
   children: React.ReactNode;
 }) {
+  const user = await getSessionUser();
+
   return (
     <div className="min-h-screen bg-ink-950 pb-20 md:pb-0 md:flex print:pb-0">
       <aside className="hidden md:flex md:w-56 flex-col gap-1 border-r border-white/5 bg-ink-900 p-4 print:hidden">
@@ -47,14 +51,23 @@ export default function Shell({
           <h1 className="text-xl font-semibold md:hidden">
             <span className="text-violet-soft">◆</span> SENTINEL
           </h1>
-          <span className="rounded-full border border-white/10 bg-ink-800 px-3 py-1 text-xs text-white/60">
-            {orgName ?? "No workspace yet"}
-          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <span className="rounded-full border border-white/10 bg-ink-800 px-3 py-1 text-xs text-white/60">
+              {orgName ?? user?.name ?? "No workspace yet"}
+            </span>
+            {user && (
+              <form action={logout}>
+                <button type="submit" className="rounded-full border border-white/10 px-3 py-1 text-xs text-white/60">
+                  Sign out
+                </button>
+              </form>
+            )}
+          </div>
         </header>
 
         {isDemo && (
           <div className="rounded-xl border border-violet-main/40 bg-violet-main/10 px-4 py-2 text-xs text-violet-soft print:hidden">
-            DEMO DATA: sample records stored in the app. Not real transactions.
+            DEMO DATA: shared sample records, reset on every update. Never enter real information here.
           </div>
         )}
 
@@ -70,4 +83,4 @@ export default function Shell({
       </nav>
     </div>
   );
-            }
+        }
