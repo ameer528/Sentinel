@@ -1,12 +1,10 @@
 import { db } from "./db";
+import { getCurrentOrg } from "./org";
 import { summarizeInvoices } from "./reports.ts";
 import { sumAmounts } from "./money.ts";
 
-// No login yet, so this loads the first workspace in the database.
-// Login and per-user workspaces come in a later batch.
 export async function loadDashboard() {
-  const org = await db.organisation.findFirst({ orderBy: { createdAt: "asc" } });
-  if (!org) return null;
+  const org = await getCurrentOrg();
 
   const [invoices, payments, expenses] = await Promise.all([
     db.invoice.findMany({
@@ -37,4 +35,4 @@ export async function loadDashboard() {
     expensesMinor: sumAmounts(expenses.map((e) => e.amountMinor)),
     ...summary,
   };
-}
+    }
