@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { db } from "./db";
 import { getCurrentOrg } from "./org";
 import { summarizeInvoices } from "./reports.ts";
@@ -5,6 +6,9 @@ import { sumAmounts } from "./money.ts";
 
 export async function loadDashboard() {
   const org = await getCurrentOrg();
+
+  // Web3 organisations use the Treasury page as their dashboard.
+  if (org.type === "web3_startup" || org.type === "dao") redirect("/treasury");
 
   const [invoices, payments, expenses] = await Promise.all([
     db.invoice.findMany({
@@ -30,7 +34,7 @@ export async function loadDashboard() {
 
   return {
     org,
-    isWeb3: org.type === "web3_startup" || org.type === "dao",
+    isWeb3: false,
     revenueMinor: sumAmounts(payments.map((p) => p.amountMinor)),
     expensesMinor: sumAmounts(expenses.map((e) => e.amountMinor)),
     ...summary,
