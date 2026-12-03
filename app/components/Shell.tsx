@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const modules = [
   { name: "Dashboard", href: "/" },
+  { name: "Assistant", href: "/assistant" },
   { name: "Customers", href: "/customers" },
   { name: "Invoices", href: "/invoices" },
   { name: "Payments", href: "/payments" },
@@ -60,7 +61,7 @@ export default function Shell({
         {children}
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 flex justify-around border-t border-white/5 bg-ink-900 py-3 text-[10px] md:hidden print:hidden">
+      <nav className="fixed bottom-0 inset-x-0 flex gap-5 overflow-x-auto whitespace-nowrap border-t border-white/5 bg-ink-900 px-4 py-3 text-xs md:hidden print:hidden">
         {modules.map((m) => (
           <Link key={m.name} href={m.href} className={m.name === active ? "text-violet-soft" : "text-white/40"}>
             {m.name}
@@ -69,4 +70,4 @@ export default function Shell({
       </nav>
     </div>
   );
-                     }
+            }
