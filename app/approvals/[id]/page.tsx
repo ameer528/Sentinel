@@ -14,6 +14,7 @@ import {
   parseTransferPayload,
 } from "@/lib/approvals";
 import { decideRequest, runSimulation, submitRequest } from "../actions";
+import { approveRequest, rejectRequest } from "../decide-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -145,16 +146,14 @@ export default async function ApprovalDetail({
               <div className="flex gap-2">
                 <button
                   type="submit"
-                  name="decision"
-                  value="approved"
+                  formAction={approveRequest}
                   className="rounded-full border border-up/50 bg-up/10 px-5 py-2 text-sm text-up"
                 >
                   Approve
                 </button>
                 <button
                   type="submit"
-                  name="decision"
-                  value="rejected"
+                  formAction={rejectRequest}
                   className="rounded-full border border-down/50 bg-down/10 px-5 py-2 text-sm text-down"
                 >
                   Reject
@@ -208,4 +207,4 @@ export default async function ApprovalDetail({
       </section>
     </Shell>
   );
-                   }
+            }
