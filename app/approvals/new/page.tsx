@@ -1,7 +1,12 @@
 import Shell from "../../components/Shell";
 import { getContext } from "@/lib/context";
 import { canCreate } from "@/lib/approvals";
-import { createPaymentRequest, createTransferRequest } from "../actions";
+import {
+  createPaymentDraft,
+  createPaymentSubmit,
+  createTransferDraft,
+  createTransferSubmit,
+} from "../create-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +29,7 @@ export default async function NewApprovalPage({ searchParams }: { searchParams: 
         <p className="text-sm text-white/50">Your role can view requests but cannot create them.</p>
       ) : (
         <>
-          <form action={createPaymentRequest} className="space-y-3 rounded-2xl border border-white/5 bg-ink-900 p-4">
+          <form action={createPaymentSubmit} className="space-y-3 rounded-2xl border border-white/5 bg-ink-900 p-4">
             <div className="text-sm font-medium">Payment request</div>
             <p className="text-[11px] text-white/40">A payment someone should approve before it is made.</p>
             <input name="payee" required minLength={2} maxLength={120} placeholder="Who is being paid?" className={input} />
@@ -34,16 +39,14 @@ export default async function NewApprovalPage({ searchParams }: { searchParams: 
             <div className="flex gap-2">
               <button
                 type="submit"
-                name="intent"
-                value="submit"
                 className="rounded-full bg-gradient-to-r from-violet-main to-violet-deep px-5 py-2 text-sm font-medium"
               >
                 Submit for approval
               </button>
               <button
                 type="submit"
-                name="intent"
-                value="draft"
+                formAction={createPaymentDraft}
+                formNoValidate
                 className="rounded-full border border-white/20 px-5 py-2 text-sm text-white/70"
               >
                 Save draft
@@ -51,7 +54,7 @@ export default async function NewApprovalPage({ searchParams }: { searchParams: 
             </div>
           </form>
 
-          <form action={createTransferRequest} className="space-y-3 rounded-2xl border border-white/5 bg-ink-900 p-4">
+          <form action={createTransferSubmit} className="space-y-3 rounded-2xl border border-white/5 bg-ink-900 p-4">
             <div className="text-sm font-medium">Solana transfer proposal</div>
             <p className="text-[11px] text-white/40">
               A preview of a SOL transfer. SENTINEL never holds keys or signs anything: a real transfer would need a person
@@ -67,16 +70,14 @@ export default async function NewApprovalPage({ searchParams }: { searchParams: 
             <div className="flex gap-2">
               <button
                 type="submit"
-                name="intent"
-                value="submit"
                 className="rounded-full bg-gradient-to-r from-violet-main to-violet-deep px-5 py-2 text-sm font-medium"
               >
                 Submit for approval
               </button>
               <button
                 type="submit"
-                name="intent"
-                value="draft"
+                formAction={createTransferDraft}
+                formNoValidate
                 className="rounded-full border border-white/20 px-5 py-2 text-sm text-white/70"
               >
                 Save draft
@@ -87,4 +88,4 @@ export default async function NewApprovalPage({ searchParams }: { searchParams: 
       )}
     </Shell>
   );
-            }
+          }
