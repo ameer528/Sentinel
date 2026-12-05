@@ -4,11 +4,14 @@
 
 SENTINEL is an AI financial-operations assistant. It analyses Solana wallets, flags unusual activity with evidence you can check, and prepares payments that only a human can approve.
 
-- **Live app:** [PASTE VERCEL URL]
-- **Demo video:** [PASTE VIDEO LINK]
+- **Live app:** https://sentinel-sigma-gilt-59.vercel.app
+- **Demo video:** https://youtu.be/dBn36QDe7qQ
+- **Code:** https://github.com/ameer528/Sentinel
 - **Built for:** the Long Tail Solana Hackathon (CoinGecko API x Superteam). Tracks: AI Agents, Analytics.
 
 > Token prices: **Data by Coingecko API**. Balances and transactions: Solana public RPC.
+
+**Try it in one tap:** open the live app and choose **Open the Web3 treasury demo**. No account, wallet or key is needed.
 
 ---
 
@@ -19,7 +22,7 @@ SENTINEL has one shared engine and two workspace types, chosen at signup.
 **Web3 workspace (the main demo)**
 - **Wallet intelligence.** Paste any public Solana address. No wallet connection, seed phrase or private key is needed. SENTINEL reads the live SOL balance, SPL token balances and recent transactions from Mainnet or Devnet.
 - **Plain-language transaction classification.** Incoming transfer, outgoing transfer, token transfer, token account operation, swap (only for known swap programs), or other/unknown. When the data is not enough, SENTINEL says so and never invents a type.
-- **Explainable risk alerts.** Every alert shows what happened, when, which wallet, the exact evidence and threshold, why it deserves attention, and what to verify. Alerts are patterns worth a human look, never proof of fraud.
+- **Explainable risk alerts.** Every alert shows what happened, when, how long ago, which wallet, the exact evidence and threshold, why it deserves attention, and what to verify. Alerts are patterns worth a human look, never proof of fraud.
 - **Treasury.** Register up to 10 wallets with labels, sync their transactions, categorise spending, see 14-day SOL in/out and 30-day spending-by-category charts, and export a report as CSV.
 - **AI assistant.** Ask about unusual activity, treasury summaries and the largest outgoing transfers. Paste a transaction signature to have it explained.
 - **Human approval.** Payment and Solana-transfer requests move through draft, pending approval, approved or rejected, then a simulated run. Spending limits are checked again at approval time, and every step is written to an audit trail.
@@ -157,4 +160,4 @@ These are stated plainly so nobody has to discover them.
 
 ## Hackathon
 
-Built for the Long Tail Solana Hackathon, 1 to 15 December 2026. CoinGecko data is used for token prices through the onchain token price endpoint for Solana. Where CoinGecko has no price for a token, SENTINEL shows "no price" instead of guessing.# Sentinel
+Built for the Long Tail Solana Hackathon, 1 to 15 December 2026. CoinGecko data is used for token prices through the onchain token price endpoint for Solana. Where CoinGecko has no price for a token, SENTINEL shows "no price" instead of guessing.
