@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Shell from "../components/Shell";
+import FlowChart from "../components/FlowChart";
+import SpendingChart from "../components/SpendingChart";
 import { db } from "@/lib/db";
 import { getContext } from "@/lib/context";
 import { canCreate } from "@/lib/approvals";
@@ -9,12 +11,15 @@ import { fetchTokenPrices } from "@/lib/coingecko";
 import { getSolBalance } from "@/lib/solana-balance";
 import { periodStart } from "@/lib/agent-tools";
 import { DEFAULT_LABELS, MAX_WALLETS, summarizeTransactions } from "@/lib/treasury";
+import { dailyFlows } from "@/lib/treasury-chart";
 import { ensureDefaultCategories, loadTreasuryTransactions } from "@/lib/treasury-db";
 import { addCategory, addWallet } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 const WSOL = "So11111111111111111111111111111111111111112";
+const FLOW_DAYS = 14;
+const SPEND_DAYS = 30;
 
 const input =
   "w-full rounded-xl border border-white/10 bg-ink-800 px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:border-violet-main";
@@ -49,7 +54,14 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
     blockTime: t.blockTime,
     category: t.category?.name ?? null,
   }));
-  const weekStart = periodStart("week", new Date());
+  const now = new Date();
+  const weekStart = periodStart("week", now);
+
+  const flows = dailyFlows(stored, FLOW_DAYS, now);
+  const monthSpending = summarizeTransactions(
+    stored,
+    new Date(now.getTime() - SPEND_DAYS * 24 * 60 * 60 * 1000),
+  ).spendingByCategory;
 
   const balances: Balance[] = await Promise.all(
     wallets.map(async (w): Promise<Balance> => {
@@ -81,6 +93,9 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
   const totalLamports = balances.reduce((sum, b) => sum + (b.lamports ?? 0n), 0n);
   const pricedCents = rows.reduce((sum, r) => sum + (r.cents ?? 0n), 0n);
   const anySample = balances.some((b) => b.sample);
+  const chartNote = anySample
+    ? `Built from ${stored.length} stored transaction records. Demo workspaces use sample records, not live blockchain data.`
+    : `Built from ${stored.length} stored transaction records. Analyze a wallet to add more. Plain SOL transfers only.`;
 
   return (
     <Shell active="Treasury" orgName={org.name} isDemo={org.isDemo}>
@@ -125,6 +140,9 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
           <div className="mt-1 text-xs text-white/40">Tap to review</div>
         </Link>
       </section>
+
+      <FlowChart flows={flows} note={chartNote} />
+      <SpendingChart items={monthSpending} days={SPEND_DAYS} />
 
       <section className="overflow-hidden rounded-2xl border border-white/5 bg-ink-900">
         <div className="p-4 text-sm font-medium">Wallets</div>
@@ -218,4 +236,4 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
       )}
     </Shell>
   );
-                                                        }
+           }
