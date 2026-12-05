@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_NAME, verifyToken } from "@/lib/session";
 
-const PUBLIC_PATHS = ["/login", "/signup"];
+const PUBLIC_PATHS = ["/login", "/signup", "/welcome"];
 
-// First gate: every page except sign-in and sign-up needs a valid signed session.
+// First gate: every page except the public ones needs a valid signed session.
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.next();
@@ -14,7 +14,8 @@ export async function middleware(req: NextRequest) {
 
   if (!session) {
     const url = req.nextUrl.clone();
-    url.pathname = "/login";
+    // Visitors who open the site's front page see the landing page; everything else goes to sign-in.
+    url.pathname = pathname === "/" ? "/welcome" : "/login";
     url.search = "";
     return NextResponse.redirect(url);
   }
