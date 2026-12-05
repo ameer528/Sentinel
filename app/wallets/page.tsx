@@ -5,6 +5,7 @@ import { fetchTokenPrices, type TokenPrice } from "@/lib/coingecko";
 import { classifyTransaction, TYPE_LABELS, type ClassifiedTx } from "@/lib/classify";
 import { detectRisks, RULE_SUMMARY, type RiskAlert } from "@/lib/risk";
 import { fetchParsedTransactions } from "@/lib/solana-tx";
+import { ageLabel, isOlderThanDays } from "@/lib/age";
 import {
   explorerAddress,
   explorerTx,
@@ -31,6 +32,16 @@ const severityStyle: Record<RiskAlert["severity"], string> = {
   medium: "border-violet-main/50 bg-violet-main/10 text-violet-soft",
   low: "border-white/20 bg-white/5 text-white/70",
 };
+
+// The newest transaction time among the signatures an alert is based on.
+function newestBlockTime(signatures: string[], txs: ClassifiedTx[]): number | null {
+  let best: number | null = null;
+  for (const sig of signatures) {
+    const t = txs.find((x) => x.signature === sig)?.blockTime ?? null;
+    if (t !== null && (best === null || t > best)) best = t;
+  }
+  return best;
+}
 
 export default async function WalletsPage({
   searchParams,
@@ -75,6 +86,12 @@ export default async function WalletsPage({
       }
     }
   }
+
+  const nowDate = new Date();
+  const analysisTxs: ClassifiedTx[] = analysis ? analysis.txs : [];
+  const alertTimes: (number | null)[] = analysis
+    ? analysis.alerts.map((a) => newestBlockTime(a.signatures, analysisTxs))
+    : [];
 
   const solText = wallet ? lamportsToSol(wallet.lamports) : "0";
   const solPrice = prices[WSOL];
@@ -166,35 +183,47 @@ export default async function WalletsPage({
                   prove the wallet is safe, only that none of these patterns appeared.
                 </div>
               )}
-              {analysis.alerts.map((a, i) => (
-                <div key={i} className="space-y-2 rounded-2xl border border-white/5 bg-ink-900 p-4 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-sm font-medium">{a.title}</div>
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase ${severityStyle[a.severity]}`}>
-                      {a.severity}
-                    </span>
+              {analysis.alerts.map((a, i) => {
+                const newest = alertTimes[i] ?? null;
+                const age = ageLabel(newest, nowDate);
+                const older = isOlderThanDays(newest, 7, nowDate);
+                return (
+                  <div key={i} className="space-y-2 rounded-2xl border border-white/5 bg-ink-900 p-4 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-sm font-medium">{a.title}</div>
+                      <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase ${severityStyle[a.severity]}`}>
+                        {a.severity}
+                      </span>
+                    </div>
+                    <div><span className="text-white/40">What happened: </span>{a.whatHappened}</div>
+                    <div><span className="text-white/40">When: </span>{a.when}</div>
+                    {age && (
+                      <div>
+                        <span className="text-white/40">How long ago: </span>
+                        {age}
+                        {older ? " · older activity" : ""}
+                      </div>
+                    )}
+                    <div><span className="text-white/40">Wallet: </span>{shortAddress(a.wallet)}</div>
+                    <div>
+                      <div className="text-white/40">Evidence</div>
+                      <ul className="list-disc space-y-1 pl-4">{a.evidence.map((e, k) => <li key={k}>{e}</li>)}</ul>
+                    </div>
+                    <div><span className="text-white/40">Why it deserves attention: </span>{a.whyItMatters}</div>
+                    <div>
+                      <div className="text-white/40">What to verify</div>
+                      <ul className="list-disc space-y-1 pl-4">{a.toVerify.map((v, k) => <li key={k}>{v}</li>)}</ul>
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {a.signatures.slice(0, 3).map((s) => (
+                        <a key={s} href={explorerTx(s, network)} target="_blank" rel="noreferrer" className="text-violet-soft underline">
+                          {shortAddress(s)}
+                        </a>
+                      ))}
+                    </div>
                   </div>
-                  <div><span className="text-white/40">What happened: </span>{a.whatHappened}</div>
-                  <div><span className="text-white/40">When: </span>{a.when}</div>
-                  <div><span className="text-white/40">Wallet: </span>{shortAddress(a.wallet)}</div>
-                  <div>
-                    <div className="text-white/40">Evidence</div>
-                    <ul className="list-disc space-y-1 pl-4">{a.evidence.map((e, k) => <li key={k}>{e}</li>)}</ul>
-                  </div>
-                  <div><span className="text-white/40">Why it deserves attention: </span>{a.whyItMatters}</div>
-                  <div>
-                    <div className="text-white/40">What to verify</div>
-                    <ul className="list-disc space-y-1 pl-4">{a.toVerify.map((v, k) => <li key={k}>{v}</li>)}</ul>
-                  </div>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {a.signatures.slice(0, 3).map((s) => (
-                      <a key={s} href={explorerTx(s, network)} target="_blank" rel="noreferrer" className="text-violet-soft underline">
-                        {shortAddress(s)}
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
               <details className="text-[11px] text-white/40">
                 <summary>The rules SENTINEL checks</summary>
                 <ul className="mt-2 list-disc space-y-1 pl-4">{RULE_SUMMARY.map((r) => <li key={r}>{r}</li>)}</ul>
@@ -278,4 +307,4 @@ export default async function WalletsPage({
       )}
     </Shell>
   );
-}
+  }
