@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { demoLogin } from "../auth/actions";
+import { demoLoginWeb3 } from "../auth/demo-actions";
 
 export const metadata = {
   title: "SENTINEL · Your Business. Your Money. One Intelligent System.",
@@ -36,8 +38,8 @@ const TRUTH = [
 ];
 
 const primary =
-  "rounded-full bg-gradient-to-r from-violet-main to-violet-deep px-6 py-3 text-center text-sm font-medium";
-const secondary = "rounded-full border border-white/20 px-6 py-3 text-center text-sm text-white/80";
+  "w-full rounded-full bg-gradient-to-r from-violet-main to-violet-deep px-6 py-3 text-center text-sm font-medium";
+const secondary = "w-full rounded-full border border-white/20 px-6 py-3 text-center text-sm text-white/80";
 
 export default function Welcome() {
   return (
@@ -58,15 +60,26 @@ export default function Welcome() {
               SENTINEL is an AI financial-operations assistant. It analyses Solana wallets, flags unusual activity with
               evidence you can check, and prepares payments that only a human can approve.
             </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Link href="/login" className={primary}>
-                Try the demo
-              </Link>
-              <Link href="/signup" className={secondary}>
-                Create a workspace
+
+            <div className="space-y-3 pt-1">
+              <form action={demoLoginWeb3}>
+                <button type="submit" className={primary}>
+                  Open the Web3 treasury demo
+                </button>
+              </form>
+              <form action={demoLogin}>
+                <button type="submit" className={secondary}>
+                  Open the business demo (retail store)
+                </button>
+              </form>
+              <Link href="/signup" className={`block ${secondary}`}>
+                Create your own workspace
               </Link>
             </div>
-            <p className="text-[11px] text-white/40">The demo buttons are on the sign-in page. No wallet or key needed.</p>
+            <p className="text-[11px] text-white/40">
+              The demos are shared workspaces with sample data, reset on every update. Never enter real information. No
+              wallet or key needed.
+            </p>
           </div>
         </section>
 
@@ -113,4 +126,4 @@ export default function Welcome() {
       </div>
     </main>
   );
-      }
+}
